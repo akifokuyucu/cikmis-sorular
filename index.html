@@ -210,6 +210,22 @@
   .cip[aria-pressed="true"] .tamam { color: #fff; opacity: .85; }
   .yil-satiri { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 10px; }
   .yil-satiri b { flex: none; min-width: 44px; padding-top: 7px; white-space: nowrap; }
+  /* Kurul seçici: kod + tam ad, iki sütunlu ızgara (ad en çok iki satır) */
+  .kurul-satiri { margin-bottom: 12px; }
+  .kurul-satiri > b { display: block; font-size: 13px; color: var(--soluk); margin: 0 2px 6px; }
+  .kurul-izgara { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kurul-cip { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; text-align: left;
+               padding: 8px 11px; border: 1.5px solid var(--cizgi); border-radius: 12px; background: var(--kart); color: inherit; }
+  .kurul-cip b { font-size: 14px; }
+  .kurul-cip small { font-size: 12px; line-height: 1.3; color: var(--soluk); display: -webkit-box; -webkit-line-clamp: 2;
+                     -webkit-box-orient: vertical; overflow: hidden; }
+  .kurul-cip[aria-pressed="true"] { background: var(--bordo); border-color: var(--bordo); color: #fff; }
+  .kurul-cip[aria-pressed="true"] small { color: rgba(255, 255, 255, .85); }
+  .kurul-kart .metin { flex: 1; min-width: 0; }
+  .kurul-kart .cubuk { margin-top: 7px; }
+  .kurul-kart > .i { flex: none; color: var(--soluk); }
+  .ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ikili .dugme { display: flex; align-items: center; justify-content: center; gap: 8px; }
   .kisayollar { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 2px 10px; }
   .bag { background: none; border: 0; color: var(--bordo-yazi); font-size: 14px; font-weight: 600; padding: 0; }
   .alt-bar { position: sticky; bottom: calc(68px + var(--alt-bosluk)); background: linear-gradient(transparent, var(--zemin) 30%);
@@ -805,9 +821,13 @@ function ciz() {
 function dersKarti(d) {
   const sorular = dersSorulari(d);
   const cozulen = sorular.filter(s => cevaplar[s.id]).length;
-  return `<div class="kutu liste-ogesi" data-ders="${d.id}">
-    <div><b>${esc(d.ad)}</b><div class="alt">${sinifAdi(d.sinif)} · ${d.sinavlar.length} sınav · ${cozulen}/${sorular.length} çözüldü</div></div>
-    <span class="sayi-rozet">${sorular.length} soru</span></div>`;
+  const yuzde = n => sorular.length ? (100 * n / sorular.length).toFixed(1) : 0;
+  // Sınıf bölüm başlığında yazdığı için tekrarlanmaz; soru sayısı "çözülen/toplam" içinde bir kez geçer
+  return `<div class="kutu liste-ogesi kurul-kart" data-ders="${d.id}">
+    <div class="metin"><b>${esc(d.ad)}</b>
+      <div class="alt">${d.kod ? `${esc(d.kod)} · ` : ""}${d.sinavlar.length} sınav · ${cozulen}/${sorular.length} soru</div>
+      <span class="cubuk ince"><span class="d" style="width:${yuzde(sorular.filter(dogruMu).length)}%"></span><span class="y" style="width:${yuzde(sorular.filter(yanlisMi).length)}%"></span></span></div>
+    ${ikon("sag")}</div>`;
 }
 function dersKartlariniBagla(donus) {
   document.querySelectorAll("[data-ders]").forEach(el => el.onclick = () => {
@@ -835,7 +855,7 @@ function cizAna() {
       <div class="arama">${ikon("ara")}<input id="ana-ara" type="search" placeholder="Soru, ders ya da konu ara" autocomplete="off" aria-label="Ara"></div></div>
     <div class="sayilar">
       <div class="sayi">${ikon("soru")}<b>${tum.length.toLocaleString("tr-TR")}</b><span>soru</span></div>
-      <div class="sayi">${ikon("kitap")}<b>${Object.keys(DERSLER).length}</b><span>ders</span></div>
+      <div class="sayi">${ikon("kitap")}<b>${Object.keys(DERSLER).length}</b><span>kurul</span></div>
       <div class="sayi">${ikon("takvim")}<b>${SINAVLAR.length}</b><span>sınav</span></div>
       <div class="sayi">${ikon("tik")}<b>${cozulen}</b><span>çözdüğün</span></div>
     </div>
@@ -856,7 +876,7 @@ function cizAna() {
     </div>` : ""}
     <button class="kutu liste-ogesi tum-kurullar" id="tum-kurullar"><span class="bolum-ikon">${ikon("kep")}</span>
       <span class="metin"><b>Tüm kurullar ve dersler</b>
-        <span class="alt">${dolu.length} sınıf · ${Object.keys(DERSLER).length} ders · ${tum.length.toLocaleString("tr-TR")} soru</span></span>${ikon("sag")}</button>
+        <span class="alt">${dolu.length} sınıf · ${Object.keys(DERSLER).length} kurul ·${tum.length.toLocaleString("tr-TR")} soru</span></span>${ikon("sag")}</button>
     <button class="kutu liste-ogesi tum-kurullar" id="aday-kart"><span class="bolum-ikon">${ikon("kilit")}</span>
       <span class="metin"><b>Aday M</b>
         <span class="alt">${adayAcik ? "Bu cihazda açık" : "Şifreyle girilir"}</span></span>${ikon("sag")}</button>`;
@@ -939,8 +959,10 @@ function kurulumYap(id) {
 function kurulCipleri(seciliId) {  // sınıf satırlarında kurul kodları; sorusu olmayan kurullar gösterilmez
   return SINIFLAR.map(n => {
     const dersler = Object.values(DERSLER).filter(d => d.sinif === n && dersSorulari(d).length);
-    return dersler.length ? `<div class="yil-satiri"><b>${sinifAdi(n)}</b><div class="cipler">${dersler.map(d =>
-      `<button class="cip" data-kurul-sec="${d.id}" aria-pressed="${d.id === seciliId}" title="${esc(d.ad)}">${esc(kurulAdi(d))}</button>`).join("")}</div></div>` : "";
+    // Kod tek başına yeni gelene bir şey söylemez: kodun altında kurulun adı (kodu olmayan derslerde yalnız ad)
+    return dersler.length ? `<div class="kurul-satiri"><b>${sinifAdi(n)}</b><div class="kurul-izgara">${dersler.map(d =>
+      `<button class="kurul-cip" data-kurul-sec="${d.id}" aria-pressed="${d.id === seciliId}" title="${esc(d.ad)}">${d.kod
+        ? `<b>${esc(d.kod)}</b><small>${esc(d.ad)}</small>` : `<b>${esc(d.ad)}</b>`}</button>`).join("")}</div></div>` : "";
   }).join("");
 }
 function kurulumKarti() {
@@ -1685,10 +1707,20 @@ function ayarlarPenceresi() {
       <div class="etiket" style="margin-top:16px">Görünüm</div>
       ${bolmeli("gorunum", [["standart", "Standart"], ["ekitap", "E-kitap"]], gorunum)}
       <p class="ayar-not">E-kitap, zemini kitap sayfası tonuna çevirir; uzun okumada gözü daha az yorar.</p>
+      <div class="etiket" style="margin-top:16px">İlerleme <small>· cevaplar, favoriler, oylar</small></div>
+      <div class="ikili">
+        <button class="dugme ikincil" id="ilerleme-disa">${ikon("paylas")} Dışa aktar</button>
+        <button class="dugme ikincil" id="ilerleme-ice">${ikon("yenile")} İçe aktar</button>
+      </div>
+      <input type="file" id="ilerleme-dosya" accept="application/json,.json" hidden>
+      <p class="ayar-not">İlerlemen yalnız bu tarayıcıda durur; tarayıcı temizlenirse silinir. Dosyayı sakla, yeni cihazda İçe aktar ile geri yükle.</p>
       <div class="etiket" style="margin-top:16px">Uygulama</div>
       ${uygulamadaMi() ? `<div class="bilgi" style="margin-top:0">${ikon("tik")} Uygulama olarak açık.</div>`
         : `<button class="dugme ikincil yukle-ayar" id="ayar-yukle">${ikon("telefon")} Ana ekrana ekle</button>`}`;
     if ($("#ayar-yukle")) $("#ayar-yukle").onclick = () => { pencereKapat(); setTimeout(uygulamaEkle, 250); };
+    $("#ilerleme-disa").onclick = ilerlemeDisaAktar;
+    $("#ilerleme-ice").onclick = () => $("#ilerleme-dosya").click();
+    $("#ilerleme-dosya").onchange = e => { const f = e.target.files[0]; if (f) ilerlemeIceAktar(f); e.target.value = ""; };
     document.querySelectorAll("[data-olcek]").forEach(el => el.onclick = () => {
       olcek = +el.dataset.olcek; yaz("csh-yazi-olcek", olcek); olcekUygula(); cizAyarlar();
     });
@@ -1699,6 +1731,47 @@ function ayarlarPenceresi() {
       gorunum = el.dataset.gorunum; yaz("csh-gorunum", gorunum); gorunumUygula(); cizAyarlar();
     });
   });
+}
+
+// ---------- ilerleme yedeği (dışa / içe aktar) ----------
+// Tüm "csh-" anahtarları tek JSON dosyasına yazılır. Aday M kilidi (csh-aday-acik) taşınmaz: başka cihazda şifre yine sorulur.
+// İçe aktarmada cevap, favori, oy ve bildirimler bu cihazdakilerle birleşir (çakışmada dosyadaki kazanır); ayarlar dosyadan gelir.
+const YEDEK_TASINMAZ = ["csh-aday-acik"];
+const YEDEK_BIRLESEN = ["csh-cevaplar", "csh-favoriler", "csh-oylar", "csh-bildirimler"];
+async function ilerlemeDisaAktar() {
+  const veri = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k.startsWith("csh-") && !YEDEK_TASINMAZ.includes(k)) veri[k] = oku(k, null);
+  }
+  const tarih = new Date().toISOString().slice(0, 10);
+  const ad = `cikmis-sorular-ilerleme-${tarih}.json`;
+  const dosya = new File([JSON.stringify({ uygulama: "cikmis-sorular", surum: 1, tarih, veri })], ad, { type: "application/json" });
+  // iPhone'da (özellikle ana ekran uygulamasında) indirme bağlantısı güvenilmez: Paylaş penceresi → "Dosyalara Kaydet"
+  if (iosMu() && navigator.canShare?.({ files: [dosya] })) {
+    try { await navigator.share({ files: [dosya], title: "Çıkmış Sorular ilerlemesi" }); return; }
+    catch (h) { if (h.name === "AbortError") return; }
+  }
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(dosya), download: ad });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast(`${Object.keys(cevaplar).length} cevap dışa aktarıldı`);
+}
+async function ilerlemeIceAktar(f) {
+  let yedek;
+  try { yedek = JSON.parse(await f.text()); } catch { return toast("Dosya okunamadı"); }
+  if (yedek?.uygulama !== "cikmis-sorular" || typeof yedek.veri !== "object") return toast("Bu bir ilerleme dosyası değil");
+  const gelen = yedek.veri, yeniCevap = Object.keys(gelen["csh-cevaplar"] || {}).filter(id => !cevaplar[id]).length;
+  if (!confirm(`${yedek.tarih || ""} tarihli yedek: ${Object.keys(gelen["csh-cevaplar"] || {}).length} cevap (${yeniCevap} yeni). Bu cihazdakilerle birleştirilsin mi?`)) return;
+  for (const [k, v] of Object.entries(gelen)) {
+    if (!k.startsWith("csh-") || YEDEK_TASINMAZ.includes(k)) continue;
+    if (!YEDEK_BIRLESEN.includes(k)) { yaz(k, v); continue; }
+    const simdi = oku(k, Array.isArray(v) ? [] : {});
+    // Listeler tekrarsız birleşir (aynı dosya iki kez içe aktarılırsa bildirimler çoğalmasın)
+    const tekrarsiz = l => [...new Map(l.map(x => [JSON.stringify(x), x])).values()];
+    yaz(k, Array.isArray(v) ? tekrarsiz([...simdi, ...v]) : { ...simdi, ...v });
+  }
+  location.reload();
 }
 
 // ---------- oturum sonu ----------
