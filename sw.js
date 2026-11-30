@@ -4,8 +4,8 @@
 // - veri.<özet>.js: adı içeriğinin özeti olduğu için değişmez; önbellekte varsa ağa hiç gidilmez.
 // - Görseller ve ikonlar: önbellekten hemen verilir, arka planda yenilenir. Ayrı önbellekte durur,
 //   böylece her yeni sürümde yeniden indirilmez.
-const SURUM = "2bfbd14690";
-const ON_YUKLE = ["./", "./index.html", "./veri.57aa5f3a53.js", "./manifest.webmanifest", "./logo-96.png", "./logo-192.png"];
+const SURUM = "0ca642c9bb";
+const ON_YUKLE = ["./", "./index.html", "./veri.5225930988.js", "./manifest.webmanifest", "./logo-96.png", "./logo-192.png"];
 const KABUK = "soru-havuzu-kabuk-" + SURUM;
 const DOSYA = "soru-havuzu-dosya";
 
